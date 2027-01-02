@@ -1,68 +1,58 @@
-# 🎮 RUN AND KILL
+# RUN AND KILL
 
-A pixel-art survival horror game developed for the OpenAI Student Collective (OASC) Game Jam.
+**[Play on Playgama](https://playgama.ai/play/lcubviblxsyv7i)** · [Play on GitHub Pages](https://danushree-k-selvaraju.github.io/Run-and-kill/) · [Download the standalone HTML](https://github.com/Danushree-K-Selvaraju/Run-and-kill/raw/main/index.html)
 
-## 🌲 About the Game
+Four rounds. Six monsters. Two of them look like survivors. Watch for a flash of red eyes before you pull the trigger.
 
-Trapped in a mysterious forest, you must hunt down six deadly cannibals while avoiding detection. Hide behind trees, take shelter in pits, conserve ammunition, and beware of mimics disguised as innocent survivors.
+![The hunter watching an enemy patrol beneath the forest watchtower](screenshots/RunAndKill-01-Patrol.png)
 
-Every bullet counts. Every decision matters. One bite ends it all.
+## Survive the night
 
-## ✨ Features
+Clear every monster to reach the campfire. Each new night brings a longer forest, faster patrols, more mimics and a higher score per kill. See how many nights you can survive.
 
-- Randomized forests on every playthrough
-- Adaptive enemy behaviour
-- Mimics disguised as survivors
-- Limited ammunition and supply crates
-- Dynamic lighting and shadows
-- Pixel-art characters and animations
-- Particle effects and camera shake
-- Procedural sound effects
-- High-score tracking
+- **Break line of sight.** Leave the red cone before the alert bar fills. A bite ends the hunt immediately. Tree trunks block both sight and gunfire.
+- **Change hiding spots.** Pits conceal you, but repeated visits change patrol routes. Sprinting and gunfire can draw enemies.
+- **Identify mimics.** Look for red eyes and stained hands. Approach real survivors to get them to safety. Shooting one costs 100 points.
+- **Count your rounds.** Gold crates hold two rounds each. If you empty both your magazine and reserve after collecting all the crates, an emergency crate appears after four seconds.
 
-## 🕹️ Controls
+## Controls
 
-| Key | Action |
-|-----|--------|
-| WASD / Arrow Keys | Move |
-| Shift | Run |
-| Mouse | Aim |
-| Left Click | Shoot |
-| E | Enter or exit hiding pits |
-| R | Reload |
-| Esc | Pause |
-| M | Toggle sound |
+| Action | Desktop | Touch |
+| --- | --- | --- |
+| Move / sprint | WASD or arrows / hold Shift | Drag the joystick past 75% to sprint |
+| Aim and shoot | Mouse and left click | Tap a target or use FIRE for auto-aim |
+| Enter or leave a pit | E | HIDE / LEAVE |
+| Reload | R | RELOAD |
+| Pause | Esc | Pause icon |
+| Toggle sound | M | Sound switch on the main menu |
 
-## 🎯 Objective
+On phones, turn the screen sideways for the largest view.
 
-Eliminate all six enemies without being spotted or bitten.
-Protect innocent survivors and achieve the highest score possible.
+## Campfire upgrades
 
-## 🛠️ Built With
+Spend points between nights without reducing your recorded run score. Upgrades last until the run ends.
 
-- HTML5
-- CSS3
-- JavaScript
-- Canvas API
-- Web Audio API
-- OpenAI Codex
+| Upgrade | Effect |
+| --- | --- |
+| Larger Magazine | Hold one additional round per upgrade |
+| Faster Reload | Reduce reload time by 20% per upgrade |
+| Quiet Boots | Halve the distance at which enemies hear movement and shots |
+| Mimic Tracker | Mark nearby disguises before they break |
 
-## 🚀 How to Play
+You can revive once per run in a nearby pit with three extra rounds. A campfire supply drop adds four reserve rounds and marks mimics for the first ten seconds of the next night.
 
-Download index.html and open it in your browser.
+## Gameplay
 
-Best experienced on desktop with a keyboard and mouse.
+| Taking cover | Meeting a survivor | Catching a mimic |
+| --- | --- | --- |
+| ![Forest cover and an enemy sight cone](screenshots/RunAndKill-02-Cover.png) | ![Touch controls and a survivor](screenshots/RunAndKill-03-Survivor.png) | ![A shot landing on a mimic](screenshots/RunAndKill-04-Mimic.png) |
 
-## 🏆 Game Jam
+## Run locally
 
-Created for the OpenAI Student Collective Game Jam.
+Download [index.html](index.html) and open it in a modern browser. No installation, server or network connection is required. The game uses a 480 × 270 HTML5 Canvas, procedural pixel art, parallax scenery and synthesized Web Audio effects. The browser stores your best score and highest night locally when storage is available.
 
-Game Jam ID: JAM-7DAB-0F8C3
+The standalone version offers revives and supply drops directly. The [Playgama build](builds/RunAndKill-Playgama.zip) uses Playgama Bridge 2.5.4 for storage, platform events and ads. Rewarded offers appear where supported. The archive includes the SDK configuration and license files.
 
-## ❤️ Acknowledgements
+## Game jam
 
-A special thanks to the OpenAI Student Collective team for providing this opportunity to explore creativity, game development, and AI-assisted innovation.
-
----
-
-Can you survive the forest?
+Created for the OpenAI Student Collective Game Jam, **JAM-7DAB-0F8C3**, with OpenAI Codex. Thanks to the OpenAI Student Collective team for the opportunity to build this game.

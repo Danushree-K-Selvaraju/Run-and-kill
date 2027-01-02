@@ -1,5 +1,5 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>RUN AND KILL</title>
-<style>*{margin:0}body{background:#03090e;display:grid;place-items:center;height:100dvh;overflow:hidden}canvas{width:min(100vw,177.77778dvh);image-rendering:pixelated;cursor:none}</style>
+<style>*{margin:0}body{background:#03090e;display:grid;place-items:center;height:100dvh;overflow:hidden}canvas{width:min(100vw,177.77778dvh);image-rendering:pixelated;touch-action:none;user-select:none;height:auto;cursor:default}</style>
 <canvas width=480 height=270 aria-label="Run and Kill. Enter to hunt, H for instructions."></canvas>
 <script>
 const c=document.querySelector('canvas');let g=c.getContext('2d');const PI=Math.PI,{sin,cos,abs,floor:F,hypot:H,min,max}=Math
@@ -11,10 +11,20 @@ function glow(x,y,a,k){let d=g.createRadialGradient(x,y,0,x,y,a);d.addColorStop(
 function grad(y,h,a,b){let d=g.createLinearGradient(0,y,0,y+h);d.addColorStop(0,a);d.addColorStop(1,b);box(0,y,480,h,d)}
 const white='#fff0cf',red='#ff4937',ink='#050f17',mint='#91d0bd'
 const font="0e11111f111111 1e11111e11111e 0f10101010100f 1e11111111111e 1f10101e10101f 1f10101e101010 0f10101311110f 1111111f111111 1f04040404041f 0702020212120c 11121418141211 1010101010101f 111b1515111111 11191915131311 0e11111111110e 1e11111e101010 0e11111115120d 1e11111e141211 0f10100e01011e 1f040404040404 1111111111110e 11111111110a04 1111111515150a 11110a040a1111 11110a04040404 1f01020408101f 0e11131519110e 040c040404040e 0e11010204081f 1e01010e01011e 02060a121f0202 1f10101e01011e 0e10101e11110e 1f010204080808 0e11110e11110e 0e11110f01010e 01010204081010 0000001f000000 00000000000c0c 00040000040000".split(' ')
-function txt(t,x,y,k=white,s=1,align=0,h=s,b=0){x-=F((t.length*6*s-s+b)*align);for(let a of t){if(a==='+'){box(x+2*s,y+h,s,5*h,k);box(x,y+3*h,5*s,h,k)}let f=font['ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/-.:' .indexOf(a)];if(f)for(let j=0;j<7;j++)for(let i=0;i<5;i++)if(parseInt(f.slice(j*2,j*2+2),16)&16>>i)box(x+i*s,y+j*h,s+b,h,k);x+=6*s}}
+function txt(t,x,y,k=white,s=1,align=0,h=s,b=0){x-=F((t.length*6*s-s+b)*align);for(let a of t){if(a==='%'){box(x,y+h,2*s,2*h,k);box(x+3*s,y+4*h,2*s,2*h,k);line(x,y+6*h,x+4*s,y,k,s)}if(a==='+'){box(x+2*s,y+h,s,5*h,k);box(x,y+3*h,5*s,h,k)}let f=font['ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/-.:' .indexOf(a)];if(f)for(let j=0;j<7;j++)for(let i=0;i<5;i++)if(parseInt(f.slice(j*2,j*2+2),16)&16>>i)box(x+i*s,y+j*h,s+b,h,k);x+=6*s}}
+let night=1,record=0,total=0,world=0,spent=0,mods=[0,0,0,0],revived=false,supply=false,scan=0,dry=0
+let touch=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches,stick=null,ax=0,ay=0,auto=false,bufferAuto=false
+const capacity=()=>6+mods[0],points=()=>100+25*(night-1),lift=()=>touch?39:0
+function clearInput(){keys={};ax=ay=0;stick=null;queued=hideQueue=grace=0;bufferAuto=false}
+function audioStart(){
+try{let Audio=window.AudioContext||window.webkitAudioContext
+if(!Audio||!sound )return
+if(!ac||ac.state==='closed')ac=new Audio()
+if(ac.state==='suspended'||ac.state==='interrupted')ac.resume().catch(()=>{})
+}catch{}}
 let T=0,mode='menu',mx=340,my=130,keys={},cam=0,p,trees,pits,mobs,fx,score,elapsed,mag,reload,cool,flash,shake,trail,reason,best=0,sound=true,ac
-try{best=+localStorage.rakBest||0}catch{}
-function noise(len,pitch,vol){if(!sound||!window.AudioContext)return;ac??=new AudioContext();ac.resume();let n=ac.createBuffer(1,F(ac.sampleRate*len),ac.sampleRate),a=n.getChannelData(0),v=0;for(let i=0;i<a.length;i++){v+=(Math.random()*2-1-v)*pitch;a[i]=v*vol*(1-i/a.length)**3}let o=ac.createBufferSource();o.buffer=n;o.playbackRate.value=.9+Math.random()*.2;o.connect(ac.destination);o.start()}
+try{best=max(0,+localStorage.rakBest||0);record=max(0,+localStorage.rakNight||0)}catch{}
+function noise(len,pitch,vol){if(!sound||ac?.state!=="running")return;let n=ac.createBuffer(1,F(ac.sampleRate*len),ac.sampleRate),a=n.getChannelData(0),v=0;for(let i=0;i<a.length;i++){v+=(Math.random()*2-1-v)*pitch;a[i]=v*vol*(1-i/a.length)**3}let o=ac.createBufferSource();o.buffer=n;o.playbackRate.value=.9+Math.random()*.2;o.connect(ac.destination);o.start()}
 const pineCache=new Map()
 function pine(x,y,h,k){
 h=F(h)
@@ -122,7 +132,7 @@ txt('KILL',35,91,red,7,0,8,4)
 seed=78;for(let i=0;i<380;i++)box(35+r()*164,35+r()*112,r()*3,1,'#07121bd9')
 for(let i=0;i<15;i++){let x=35+r()*161;if([0,4,6,7,8,9,10,12,13,14,15,16,18,19,20,21,22].includes(F((x-35)/7)))box(x,146,1,r()*7,red)}
 button(35,169,155,'START HUNT',true);button(35,204,155,'HOW TO PLAY',false)
-txt('BEST  '+String(best).padStart(4,'0'),35,245,mint);txt(sound?'M  SOUND ON':'M  SOUND OFF',460,245,white,1,1)
+txt('BEST  '+String(best).padStart(4,'0'),35,245,mint);txt('TOP NIGHT '+record,215,245,mint,1,.5);txt(sound?'M  SOUND ON':'M  SOUND OFF',460,245,white,1,1)
 }
 function gradLeft(){let d=g.createLinearGradient(0,0,266,0);d.addColorStop(0,'#030b13f5');d.addColorStop(.65,'#030b13ce');d.addColorStop(1,'transparent');box(0,0,270,270,d)}
 function hit(x,y,w,h=27){return mx>=x&&mx<x+w&&my>=y&&my<y+h}
@@ -132,18 +142,22 @@ function tell(s){notice=s;noticeTime=1.65}
 function forest(){
 forestSeed=F(Math.random()*1e7)
 let random=(a,b)=>a+F(Math.random()*(b-a+1))
-reserve=0;mag=4;noticeTime=0;caches=[];civilians=[]
-let first=random(1,2),second=random(3,5)
-for(let i=0;i<6;i++){
-let x=309+i*300+random(-15,15),y=random(163,227),flip=random(0,1)
-let mimic=i===first||i===second
-mobs.push({x,y,home:x,f:random(0,1)?1:-1,see:0,dead:false,speed:random(19,26)+i*2,range:random(39,52),mimic,masked:mimic,learn:0,alert:0})
-trees.push({x:x-random(142,162),y:flip?random(157,176):random(220,238)},{x:x-random(78,88),y:flip?random(220,238):random(157,176)})
-pits.push({x:x-random(205,219),y:random(163,233),uses:0})
-if(i%2===0)caches.push({x:x-116,y:random(177,219),taken:false})
-if(i===3-first||i===(second===5?4:5))civilians.push({x:x+78,y:198,home:x+78,f:1,civil:true,gone:false})
+reserve=supply?4:0;scan=supply?10:0;supply=false;mag=night===1?4:capacity();noticeTime=0;caches=[];civilians=[]
+let count=5+night
+world=340*count+136
+let mask=new Set(),howMany=night+1
+let ids=Array.from({length:count-1},(_,i)=>i+1)
+while(mask.size<howMany)mask.add(ids.splice(random(0,ids.length-1),1)[0])
+for(let i=0;i<count;i++){
+let x=382+i*340+random(-7,7),y=random(163,227),flip=random(0,1),mimic=mask.has(i)
+mobs.push({x,y,home:x,f:random(0,1)?1:-1,see:0,dead:false,speed:22+i%6*2+48*(1-Math.exp(-(night-1)/12)),range:random(39,52),mimic,masked:mimic,learn:0,alert:0})
+trees.push({x:x-random(155,165),y:flip?random(157,176):random(220,238)},{x:x-random(75,84),y:flip?random(220,238):random(157,176)})
+pits.push({x:x-random(207,214),y:random(163,233),uses:0})
+if(i%2===0)caches.push({x:x-120,y:random(177,219),taken:false})
+if(i%3===1)civilians.push({x:x+65,y:198,home:x+65,f:1,civil:true,gone:false})
 }
 }
+function flagged(o){return o.masked&&(scan>0||mods[3]&&H(o.x-p.x,o.y-p.y)<255)}
 function stranger(o){
 let {x,y,f}=o
 g.save();g.translate(F(x),F(y));g.scale(f,1)
@@ -152,7 +166,7 @@ for(let i of [-1,1]){line(i*2-1,-10,i*(2+a)-1,-3,'#14202c',3);box(i*(2+a)-1,-2,5
 box(-5,-18,10,10,ink);box(-4,-18,8,8,'#92714b');box(-4,-18,2,7,'#c69555')
 box(-6,-16,3,7,'#493637');box(-3,-24,7,7,'#492e2b');box(0,-22,5,5,'#d39561');box(-4,-25,8,4,'#22232a');box(3,-21,2,1,ink)
 box(-3,-18,8,2,'#8acbc2');box(1,-15,2,6,'#5a402e');box(1,-10,2,2,'#de9f67')
-if(o.masked&&(elapsed+o.home*.01)%1.6<.55){glow(4,-21,8,red);box(2,-21,3,1,'#ff3226');box(1,-10,2,3,red)}
+if(flagged(o)){txt('MIMIC',0,-37,red,1,.5);box(-4,-29,8,1,red)}if(o.masked&&(elapsed+o.home*.01)%1.6<.55){glow(4,-21,8,red);box(2,-21,3,1,'#ff3226');box(1,-10,2,3,red)}
 g.restore()
 }
 function investigate(e,x){
@@ -172,17 +186,31 @@ txt('+2',x,y-23,'#ffcf73',1,.5)
 }
 
 
+function save(){
+best=max(best,score);record=max(record,night)
+try{localStorage.rakBest=best;localStorage.rakNight=record}catch{}
+}
 function start(){
+night=1;score=spent=0;revived=supply=false;mods=[0,0,0,0];begin()
+}
+function begin(){
+clearInput();auto=touch;dry=0;total=5+night
+
 echoes=[];waves=[];zoom=1;kick=impact=queued=hideQueue=grace=finish=stepTime=0;edge=null
-p={x:56,y:199,hide:false,walk:0};trees=[];pits=[];mobs=[];fx=[];cam=score=elapsed=cool=flash=shake=reload=0;trail=null;mag=6;keys={};mode='play'
-forest()
+p={x:56,y:199,hide:false,walk:0};trees=[];pits=[];mobs=[];fx=[];cam=elapsed=cool=flash=shake=reload=0;trail=null;mag=6;keys={};mode='play'
+forest();save();tell("NIGHT "+night+"   "+total+" TARGETS");last=performance.now()
 noise(.14,.4,.6)}
 const clamp=(x,a,b)=>max(a,min(b,x))
 function dist(a,b,x,y,u,v){let dx=u-x,dy=v-y,q=clamp(((a-x)*dx+(b-y)*dy)/(dx*dx+dy*dy||1),0,1);return H(a-x-q*dx,b-y-q*dy)}
 function blocked(x,y,u,v){return trees.some(t=>dist(t.x,t.y,x,y,u,v)<13)}
 function pit(){return pits.find(t=>H(t.x-p.x,t.y-p.y)<19)}
-function end(why){finish=0;queued=hideQueue=0;shake=why?.98:.76;impact=1;thump(102,.55,.32);mode=why?'lost':'won';reason=why;if(!why)score+=max(0,600-F(elapsed)*4);best=max(best,score);try{localStorage.rakBest=best}catch{}noise(.7,.055,1)}
-function loadGun(){if(reserve>0&&!reload&&mag<6&&!p.hide){reload=1.25;noise(.2,.35,.55)}}
+function end(why){
+clearInput();finish=0;shake=why?.98:.76;impact=1;thump(102,.55,.32)
+mode=why?'lost':'camp';reason=why
+if(!why){score+=max(0,600-F(elapsed)*4)}
+save();noise(.7,.055,1)
+}
+function loadGun(){if(reserve>0&&!reload&&mag<capacity()&&!p.hide){reload=1.25*.8**mods[1];noise(.2,.35,.55)}}
 let echoes=[],waves=[],zoom=1,kick=0,impact=0,queued=0,hideQueue=0,grace=0,edge,finish=0,stepTime=0
 const ease=t=>1-(1-clamp(t,0,1))**3
 function view(){
@@ -191,10 +219,10 @@ return {z:zoom,x:Math.round(power*4*sin(T*137)),y:Math.round(power*3*cos(T*173))
 }
 function aim(){
 let v=view()
-return Math.atan2(135+(my-135-v.y)/v.z-p.y+16,240+(mx-240-v.x)/v.z+F(cam)-p.x)
+return Math.atan2(135+lift()+(my-135-v.y)/v.z-p.y+16,240+(mx-240-v.x)/v.z+F(cam)-p.x)
 }
 function thump(freq,duration,level){
-if(!sound||!ac||ac.state==='closed')return
+if(!sound||ac?.state!=='running')return
 let osc=ac.createOscillator(),gain=ac.createGain(),t=ac.currentTime
 osc.frequency.setValueAtTime(freq*(.91+Math.random()*.18),t)
 osc.frequency.exponentialRampToValueAtTime(36,t+duration)
@@ -202,9 +230,10 @@ gain.gain.setValueAtTime(level,t);gain.gain.exponentialRampToValueAtTime(.0001,t
 osc.connect(gain);gain.connect(ac.destination);osc.start(t);osc.stop(t+duration)
 }
 function enterPit(){
-let spot=pit()?p:grace>0?edge:null
-if(!spot){hideQueue=.14;return}
-p.x=spot.x;p.y=spot.y;p.hide=true;let hole=pit()
+if(p.hide)return
+let hole=pit()||(grace>0&&pits.includes(edge)?edge:null)
+if(!hole){hideQueue=.14;return}
+p.x=hole.x;p.y=hole.y;p.hide=true
 if(hole&&++hole.uses>1){for(let m of mobs)if(!m.dead&&abs(m.home-hole.x)<260){
 m.learn=hole.x<m.home?-1:1;investigate(m,hole.x);tell('PATROL CHANGED')
 }}
@@ -240,55 +269,90 @@ beast(0,0,1,w.f,0);g.restore()
 let ty=y-17-19*ease(t/.72)
 g.globalAlpha=min(1,(.72-t)*5)
 let tx=clamp(x-F(cam),22,458)+F(cam)
-txt('+100',tx+1,ty+1,ink,1,.5);txt('+100',tx,ty,'#ffe492',1,.5)
+txt('+'+points(),tx+1,ty+1,ink,1,.5);txt('+'+points(),tx,ty,'#ffe492',1,.5)
 }
 g.restore()
 }
 }
 
-function fire(){
+function trace(a){
+let dx=cos(a),dy=sin(a),length=310,target=null
+function test(o,y,radius){
+let x=o.x-p.x,b=y-p.y,q=x*dx+b*dy,w=radius**2-(x*dy-b*dx)**2
+if(w<0||q<0)return
+let hit=max(0,q-Math.sqrt(w))
+if(hit<length){length=hit;target=o}
+}
+for(let t of trees)test(t,t.y,13)
+for(let o of civilians)if(!o.gone)test(o,o.y+3,12)
+for(let m of mobs)if(!m.dead)test(m,m.y+3,14)
+return {target,u:p.x+dx*length,v:p.y+dy*length}
+}
+function lockOn(){
+let v=view(),a=null,nearest=311
+for(let m of mobs){
+if(m.dead||m.masked&&!flagged(m))continue
+let screen=240+(m.x-F(cam)-240)*v.z+v.x,d=H(m.x-p.x,m.y-p.y+3)
+if(screen<0||screen>480||d>=nearest)continue
+let dir=Math.atan2(m.y-p.y+3,m.x-p.x)
+if(trace(dir).target===m){nearest=d;a=dir}
+}
+return a
+}
+function fire(smart=false){
 if(mode!='play'||p.hide)return
-if(cool||reload){if(max(cool,reload)<=.13)queued=.14;return}
+if(cool||reload){if(max(cool,reload)<=.13){queued=.14;bufferAuto=smart};return}
 queued=0
 if(!mag){if(!reserve){noise(.06,.75,.4);tell('EMPTY')}return loadGun()}
-let a=aim(),dx=cos(a),dy=sin(a),x=p.x,y=p.y,u=x,v=y
-for(let e of mobs)if(!e.dead&&abs(e.x-x)<255)investigate(e,x)
+let a=smart?lockOn():aim()
+if(a===null){tell('NO CLEAR TARGET');return}
+if(smart){let v=view();mx=240+(p.x-F(cam)+cos(a)*60-240)*v.z+v.x;my=135+(p.y-16+sin(a)*60-lift()-135)*v.z+v.y}
+let dx=cos(a),dy=sin(a),x=p.x,y=p.y,{u,v,target:e}=trace(a)
+for(let e of mobs)if(!e.dead&&H(e.x-x,e.y-y)<(mods[2]?128:255))investigate(e,x)
 mag--;cool=.32;flash=.09;shake=min(1,shake+.56);kick=1;noise(.38,.46,1.2);thump(195,.27,.37);waves.push({x:x+dx*18,y:y-16+dy*18,age:0})
-for(let i=1;i<=310;i++){
-u=x+i*dx;v=y+i*dy
-if(trees.some(t=>H(u-t.x,v-t.y)<13))break
-let bystander=civilians.find(m=>!m.gone&&H(u-m.x,v-m.y-3)<12)
-if(bystander){bystander.gone=true;score-=100;tell('SURVIVOR -100');break}
-let e=mobs.find(m=>!m.dead&&H(u-m.x,v-m.y-3)<14)
-if(e){e.dead=true;e.see=0;score+=100;impact=1;shake=min(1,shake+.24);waves.push({x:e.x,y:e.y-13,dx,dy,f:e.f,age:0,kill:true});noise(.18,.19,.85);thump(110,.16,.2);for(let j=0;j<26;j++)fx.push({x:e.x,y:e.y-12,vx:(Math.random()-.35)*110,vy:-Math.random()*92,life:.45});break}
-}
+if(e?.civil){e.gone=true;score-=100;tell('SURVIVOR -100')}
+else if(e&&e.home){e.dead=true;e.see=0;score+=points();save();impact=1;shake=min(1,shake+.24);waves.push({x:e.x,y:e.y-13,dx,dy,f:e.f,age:0,kill:true});noise(.18,.19,.85);thump(110,.16,.2);for(let j=0;j<26;j++)fx.push({x:e.x,y:e.y-12,vx:(Math.random()-.35)*110,vy:-Math.random()*92,life:.45})}
 trail={x,y:y-16,u,v:v-16}
 if(mobs.every(e=>e.dead))end('')
-else if(!mag&&!reserve&&caches.every(a=>a.taken))end('OUT OF AMMO')
+
 else if(!mag)loadGun()
 }
 function update(dt){
-elapsed+=dt;noticeTime=max(0,noticeTime-dt)
-for(let o of civilians){if(!o.gone&&!p.hide&&H(p.x-o.x,p.y-o.y)<26){o.gone=true;tell('SURVIVOR SAFE')}o.x=o.home+10*sin(elapsed*.72+o.home);o.f=cos(elapsed*.72+o.home)>0?1:-1}
+elapsed+=dt;scan=max(0,scan-dt)
+if(!mag&&!reserve&&caches.every(a=>a.taken)){
+dry+=dt
+if(dry>=4){
+let x=clamp(p.x+32,145,world-15)
+for(let i=0;i<world;i++){
+let u=x+(i%2?-1:1)*Math.ceil(i/2)
+if(u<145||u>world-15)continue
+if([...trees,...pits,...civilians.filter(o=>!o.gone)].every(o=>H(o.x-u,o.y-198)>35)){caches.push({x:u,y:198,taken:false});tell('EMERGENCY CRATE');break}
+}
+dry=0
+}
+}else dry=0
+noticeTime=max(0,noticeTime-dt)
+for(let o of civilians){if(!o.gone&&!p.hide&&H(p.x-o.x,p.y-o.y)<26){o.gone=true;tell('SURVIVOR SAFE')}o.x=o.home+6*sin(elapsed*.72+o.home);o.f=cos(elapsed*.72+o.home)>0?1:-1}
 cool=max(0,cool-dt);effects(dt)
-if(reload){reload=max(0,reload-dt);if(!reload){let n=min(6-mag,reserve);mag+=n;reserve-=n;noise(.12,.6,.5)}}
+if(reload){reload=max(0,reload-dt);if(!reload){let n=min(capacity()-mag,reserve);mag+=n;reserve-=n;noise(.12,.6,.5)}}
 let dx=+(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0),dy=+(keys.KeyS||keys.ArrowDown||0)-(keys.KeyW||keys.ArrowUp||0),l=H(dx,dy)
+if(stick){dx=ax;dy=ay;l=H(dx,dy)}
 let ox=p.x,oy=p.y
-if(l&&!p.hide){let s=dt*((keys.ShiftLeft||keys.ShiftRight)?128:84)/l
-for(let key of ['x','y']){let old=p[key];p[key]=key==='x'?clamp(old+dx*s,12,1890):clamp(old+dy*s,151,243);if(trees.some(t=>H(p.x-t.x,p.y-t.y)<18))p[key]=old}
+if(l&&!p.hide){let s=dt*((stick?l>.75:keys.ShiftLeft||keys.ShiftRight)?128:84)/(stick&&l<=.75?.75:l)
+for(let key of ['x','y']){let old=p[key];p[key]=key==='x'?clamp(old+dx*s,12,world-12):clamp(old+dy*s,151,243);if(trees.some(t=>H(p.x-t.x,p.y-t.y)<18))p[key]=old}
 p.walk+=dt*13}else p.walk=0
 if(!p.hide){
-loot();if(pit()){grace=.105;edge={x:p.x,y:p.y}}else grace=max(0,grace-dt)
+loot();if(pit()){grace=.105;edge=pit()}else grace=max(0,grace-dt)
 if(hideQueue>0&&pit())enterPit()
 hideQueue=max(0,hideQueue-dt)
 if(!p.hide&&H(p.x-ox,p.y-oy)>.01){
-let run=keys.ShiftLeft||keys.ShiftRight
+let run=stick?l>.75:keys.ShiftLeft||keys.ShiftRight
 stepTime-=dt
-if(stepTime<=0){stepTime=run?.22:.34;noise(.095,.12,.17)}
+if(stepTime<=0){for(let e of mobs)if(!e.dead&&!e.masked&&!e.alert&&H(e.x-p.x,e.y-p.y)<(run?112:47)*(mods[2]?.5:1))investigate(e,p.x);stepTime=run?.22:.34;noise(.095,.12,.17)}
 if(run&&(!echoes.length||echoes[echoes.length-1].life<.105))echoes.push({x:p.x,y:p.y,a:aim(),walk:p.walk,life:.15})
 }
 }
-cam+= (clamp(p.x-187,0,1422)-cam)*(1-Math.exp(-dt*9))
+cam+= (clamp(p.x-187,0,world-480)-cam)*(1-Math.exp(-dt*9))
 for(let e of mobs){if(e.dead)continue
 e.alert=max(0,e.alert-dt)
 if(!e.see){
@@ -307,7 +371,7 @@ if(!p.hide&&H(d,h)<18)return end('BITTEN')
 let seen=!p.hide&&d>0&&d<170&&h<9+d*.35&&!blocked(e.x,e.y,p.x,p.y)
 e.see=clamp(e.see+dt*(seen?1.65:-3),0,1)
 if(e.see>=1)return end('SPOTTED')}
-if(queued>0&&!cool&&!reload)fire()
+if(queued>0&&!cool&&!reload)fire(bufferAuto)
 queued=max(0,queued-dt)
 }
 function trunk(t){
@@ -337,8 +401,8 @@ g.closePath();g.fillStyle=e.see?'#ff3d357f':'#ff604834';g.fill();g.strokeStyle='
 }
 function game(){
 let v=view()
-g.save();box(0,0,480,270,ink);g.translate(240+v.x,135+v.y);g.scale(v.z,v.z);g.translate(-240,-135);g.imageSmoothingEnabled=false
-sky(cam,false);grad(128,142,'#204449','#071724')
+g.save();box(0,0,480,270,ink);g.translate(240+v.x,135+v.y);g.scale(v.z,v.z);g.translate(-240,-135-lift());g.imageSmoothingEnabled=false
+sky(cam,false);grad(128,190,'#204449','#071724')
 g.save();g.translate(-F(cam),0)
 for(let n=F(cam/100);n<=F(cam/100)+5;n++){seed=forestSeed+91+n*337
 for(let i=0;i<125;i++){let x=n*100+r()*100,y=131+r()*136;box(x,y,r()*12,1,i%2?'#52807544':'#050d1644');if(i%7===0)for(let a=-1;a<=1;a++)line(x,y,x+3*a,y-2-r()*4,'#467264')}}
@@ -351,7 +415,7 @@ for(let e of mobs)if(!e.dead&&!e.masked&&abs(e.x-cam-240)<411)cone(e)
 for(let o of [...trees,...mobs,...civilians.filter(o=>!o.gone),p].filter(vis).sort((a,b)=>a.y-b.y)){
 let {x,y}=o
 if(o===p){if(p.hide){txt('HIDDEN',x,y-21,mint,1,.5);continue}
-let a=aim(),s=cos(a)<0?-1:1;oval(x,y,10,3,'#061115')
+let a=(touch&&auto?lockOn():null)??aim(),s=cos(a)<0?-1:1;oval(x,y,10,3,'#061115')
 for(let o of echoes){let f=cos(o.a)<0?-1:1;g.globalAlpha=.28*o.life/.15;hunter(o.x,o.y,1,f,f<0?PI-o.a:o.a,o.walk)}
 g.globalAlpha=1
 let k=kick**3
@@ -366,54 +430,185 @@ for(let o of fx)box(o.x,o.y,2,2,red);renderHits()
 g.restore()
 seed=81;for(let i=0;i<260;i++){let x=(r()*540-cam*1.25%540+540)%540;line(x,270,x+7,247+r()*23,ink,3)}
 dust();shade();g.restore()
-grad(0,46,'#030913fa','#03091300')
-let live=mobs.filter(e=>!e.dead)
-txt('KILLS '+(6-live.length)+'/6',12,12,white);txt('SCORE '+(score<0?String(score):String(score).padStart(4,'0')),100,12,mint)
-for(let i=0;i<6;i++)box(376+i*7,11,4,9,i<mag?white:'#43535b')
-txt(reload?'LOADING':'RES '+reserve,466,12,reload||!mag?red:white,1,1)
-let need=!mag&&!reserve&&live.length
-let e=(need?caches.filter(a=>!a.taken):live.filter(m=>!m.masked).concat(civilians.filter(o=>!o.gone),live.filter(m=>m.masked))).sort((a,b)=>H(a.x-p.x,a.y-p.y)-H(b.x-p.x,b.y-p.y))[0]
-if(e){let d=e.x-p.x;txt((need?'AMMO ':e.masked||e.civil?'FIGURE ':'')+(abs(d)<1?"NEAR  ":d<0?'LEFT  ':'RIGHT  ')+Math.ceil(H(d,e.y-p.y)/10)+'M',255,12,'#ffba70',1,.5)}
-let hint=live.some(o=>o.see)&&!p.hide?'BREAK SIGHT':noticeTime?notice:p.hide?'E  LEAVE PIT':pit()?'E  HIDE':need?'FIND AMMO':elapsed<5?'GOLD CRATES GIVE AMMO    WATCH FOR RED EYES':''
-if(hint){box(240-hint.length*3-7,249,hint.length*6+14,16,ink);txt(hint,240,253,hint==='BREAK SIGHT'?red:white,1,.5)}
+grad(0,42,'#030913ff','#03091300')
+let live=mobs.filter(o=>!o.dead),need=!mag&&!reserve
+txt('N'+night+'  '+(total-live.length)+'/'+total,9,10,white)
+txt('SCORE '+score,101,10,mint)
+txt('MAG '+mag+'/'+capacity()+'   RES '+reserve,435,10,mag?white:red,1,1)
+let targets=need?caches.filter(a=>!a.taken):[...live,...civilians.filter(o=>!o.gone)]
+let e=targets.sort((a,b)=>H(a.x-p.x,a.y-p.y)-H(b.x-p.x,b.y-p.y))[0]
+if(e){let d=e.x-p.x;txt((need?'AMMO ':flagged(e)?'MIMIC ':e.masked||e.civil?'FIGURE ':'')+(abs(d)<1?'HERE ':d<0?'L ':'R ')+Math.ceil(H(d,e.y-p.y)/10)+'M',248,10,'#ffba70',1,.5)}
+if(scan)txt('SCAN '+Math.ceil(scan)+'S',9,24,red)
+if(reload){box(345,23,88,3,ink);box(345,23,88*(1-reload/(1.25*.8**mods[1])),3,mint)}
+let hint=p.hide?'HIDDEN':live.some(o=>o.see)?'BREAK SIGHT':dry?'DROP IN '+Math.ceil(4-dry)+'S':noticeTime?notice:pit()?(touch?'HIDE':'E  HIDE'):need?'FIND AMMO':elapsed<6?(touch?'DRAG TO MOVE   TAP TO AIM':'WASD MOVE    CLICK FIRE    ESC PAUSE'):''
+if(hint){let y=touch?239:248;let mid=touch?191:240;box(mid-hint.length*3-7,y,hint.length*6+14,16,ink);txt(hint,mid,y+4,hint==='BREAK SIGHT'?red:white,1,.5)}
+if(mode==='play'){
+box(446,3,30,24,ink);box(457,10,3,10,white);box(463,10,3,10,white)
+if(touch)controls()
+}
+}
+const pad=[[435,228,31,'FIRE'],[366,237,24,'HIDE'],[313,237,23,'RELOAD']]
+function disc(x,y,r,k){oval(x,y,r,r,k);oval(x,y,r-2,r-2,ink)}
+function controls(){
+g.save();g.globalAlpha=.68
+disc(54,218,41,mint);oval(54+ax*28,218+ay*28,14,14,H(ax,ay)>.75?red:mint)
+for(let [x,y,r,t] of pad){
+let k=t==='FIRE'?red:t==='HIDE'&&(p.hide||pit())?mint:white
+disc(x,y,r,k);txt(t==='HIDE'&&p.hide?'LEAVE':t,x,y-(r===31?7:3),k,r===31?2:1,.5)
+}
+g.restore()
+}
+function revive(){
+if(revived||mode!=='lost')return
+revived=true;let hole=pits.reduce((a,b)=>H(a.x-p.x,a.y-p.y)<H(b.x-p.x,b.y-p.y)?a:b)
+p.x=hole.x;p.y=hole.y;p.hide=true;p.walk=0
+let n=min(3,capacity()-mag);mag+=n;reserve+=3-n
+reload=cool=shake=impact=kick=flash=0;zoom=1;echoes=[];waves=[];fx=[]
+for(let o of mobs)o.see=0
+cam=clamp(p.x-187,0,world-480);clearInput();mode='play';tell('REVIVED +3')
+}
+function restart(){start()}
+const titles=['LARGER MAGAZINE','FASTER RELOAD','QUIET BOOTS','MIMIC TRACKER']
+const details=['+1 CAPACITY','-20% TIME','HALF NOISE RANGE','EARLY RED MARK']
+const prices=[300,400,500,650],limits=[6,5,1,1]
+function price(i){return prices[i]+mods[i]*150}
+function buy(i){if(mods[i]<limits[i]&&score-spent>=price(i)){spent+=price(i);mods[i]++;noise(.15,.48,.55)}}
+function nextNight(){night++;begin()}
+function resume(){clearInput();last=performance.now();mode='play'}
+function pause(){clearInput();if(mode==='play')mode='pause'}
+function menuBack(){clearInput();mode='menu'}
+function toggleSound(){sound=!sound;if(sound)audioStart()}
+function options(){
+switch(mode){
+case 'menu':return [[35,169,155,27,start],[35,204,155,27,()=>mode='help'],[371,232,109,38,toggleSound]]
+case 'help':return [[150,220,180,30,menuBack]]
+case 'play':return [[442,0,38,33,pause]]
+case 'camp':return [...titles.map((_,i)=>[45,66+31*i,390,28,()=>buy(i)]),[45,198,194,37,()=>{if(!supply)supply=true}],[247,198,188,37,nextNight]]
+case 'pause':return [[140,137,200,31,resume],[140,178,200,31,menuBack]]
+case 'lost':return [[102,127,276,31,()=>{if(!revived)revive()}],[102,166,276,31,restart],[150,205,180,29,menuBack]]
+}
+return []
+}
+function over(){return options().find(([x,y,w,h])=>hit(x,y,w,h))}
+function tile(i,label,primary=false,enabled=true,s=1){
+let b=optionsBase[i], [x,y,w,h]=b
+let hover=!touch&&hit(x,y,w,h)&&enabled
+box(x,y,w,h,hover?white:primary?red:enabled?'#547074':'#28363e')
+if(!hover&&!primary)box(x+1,y+1,w-2,h-2,ink)
+txt(label,x+w/2,y+(h-7*s)/2,!enabled?'#809397':hover||primary?ink:white,s,.5)
+}
+let optionsBase=[]
+function campfire(){
+glow(64,39,37,'#ff6c3477')
+line(49,52,77,46,'#a45939',4);line(49,46,77,52,'#733627',4)
+for(let i=-9;i<=9;i++){let h=F((11-abs(i))*(1.9+sin(T*8+i*.6)*.6));box(64+i,47-h,1,h,red);box(64+i,47-h*.6,1,h*.6,'#ffab40');box(64+i,47-h*.25,1,h*.25,white)}
+for(let j=0;j<7;j++)box(63+sin(T+j)*11,41-(T*18+j*7)%29,1,1,'#ffbd62')
 }
 function overlay(){
-let help=mode==='help',pause=mode==='pause',win=mode==='won'
-box(0,0,480,270,'#020811c9');box(76,23,328,224,'#071721f7');box(76,23,328,2,win?mint:red)
-txt(help?'FIELD GUIDE':pause?'PAUSED':win?'FOREST CLEAR':'GAME OVER',240,46,win?mint:red,3,.5)
-if(help)['KILL SIX. A BITE OR FULL SIGHT BAR ENDS IT.','MIMICS FLASH RED EYES. SPARE SURVIVORS.','SHOTS DRAW ATTENTION. VARY YOUR HIDES.','WALK OVER GOLD CRATES FOR TWO ROUNDS.','TREES BLOCK SHOTS AND SIGHT. E FOR PITS.','WASD / ARROWS  MOVE     SHIFT  RUN','MOUSE  AIM   CLICK  FIRE   R  RELOAD','ESC  PAUSE     M  SOUND'].forEach((s,i)=>txt(s,108,81+i*13,i<4?white:mint))
-else{
-txt(pause?'HUNT SUSPENDED':win?'TIME BONUS  '+max(0,600-F(elapsed)*4):reason,240,85,white,1,.5)
-txt('SCORE '+score,240,111,white,2,.5)
-txt('KILLS '+mobs.filter(e=>e.dead).length+'/6     TIME '+F(elapsed)+'S     BEST '+best,240,146,mint,1,.5)}
-button(151,186,178,help?'BACK':pause?'RESUME':'HUNT AGAIN',true)
-if(!help)txt('Q  MAIN MENU',240,225,hit(193,218,94,19)?red:white,1,.5)
+box(0,0,480,270,'#010610c9')
+optionsBase=options()
+if(mode==='camp'){
+box(33,10,414,250,'#071722f5');campfire()
+txt('CAMPFIRE',95,24,white,2);txt('NIGHT '+night+' CLEAR',95,45,mint)
+txt('POINTS '+max(0,score-spent),424,25,'#ffbc6e',2,1);txt('RUN SCORE '+score,424,45,mint,1,1)
+titles.forEach((t,i)=>{
+let [x,y,w,h]=optionsBase[i],full=mods[i]>=limits[i],can=!full&&score-spent>=price(i)
+box(x,y,w,h,can&&hit(x,y,w,h)&&!touch?'#285055':'#102630')
+box(x,y,3,h,can?mint:'#31414a')
+txt(t+(mods[i]?'  '+mods[i]:''),x+11,y+10,white)
+txt(details[i],x+158,y+10,mint)
+txt(full?'MAX':price(i)+' PTS',x+w-11,y+10,can?'#ffbb71':'#98a4aa',1,1)
+})
+tile(4,supply?'SUPPLY READY':'CLAIM SUPPLY DROP',false,!supply)
+tile(5,'NIGHT '+(night+1),true,true,2)
+txt('+4 RESERVE AND 10S MIMIC SCAN',142,242,mint,1,.5)
+txt('ENTER TO CONTINUE',341,242,mint,1,.5)
+return
 }
-function action(){if(mode==='menu'||mode==='won'||mode==='lost')start();else if(mode==='help')mode='menu';else if(mode==='pause')mode='play'}
-function pointer(e){let b=c.getBoundingClientRect();mx=(e.clientX-b.left)*480/b.width;my=(e.clientY-b.top)*270/b.height}
-c.onpointermove=pointer;c.onpointerdown=e=>{pointer(e);if(e.button)return
-if(mode==='play')fire()
-else if(mode==='menu'){if(hit(35,169,155))start();else if(hit(35,204,155))mode='help';else if(hit(380,237,96))sound=!sound}
-else if(hit(151,186,178))action();else if(mode!=='help'&&hit(193,218,94,19))mode='menu'}
-onkeydown=e=>{if(e.repeat)return;let k=e.code;keys[k]=true
-if(k==='KeyM')sound=!sound
-if(k==='Enter')action()
+box(54,13,372,244,'#071721f7');box(54,13,372,2,red)
+if(mode==='help'){
+txt('FIELD GUIDE',240,27,white,2,.5)
+let rows=touch?['DRAG STICK TO MOVE. PUSH PAST 75% TO RUN.','FIRE AUTO AIMS. TAP THE FOREST TO SHOOT.','HIDE IN A PIT. TAP LEAVE TO RETURN.','TAP RELOAD TO LOAD RESERVE AMMO.']:['WASD / ARROWS MOVE. SHIFT RUNS.','MOUSE AIMS. CLICK FIRES. R RELOADS.','E ENTERS OR LEAVES A PIT.','ESC PAUSES. M TOGGLES SOUND.']
+rows.push('AVOID BITES AND BREAK SIGHT BEFORE THE BAR FILLS.','TREES BLOCK BULLETS AND SIGHT. VARY YOUR HIDES.','MIMICS FLASH RED EYES. SPARE OTHER SURVIVORS.','COLLECT GOLD CRATES. EMPTY FORESTS GET DROPS.','SPEND POINTS AT CAMP. UPGRADES LAST ONE RUN.')
+rows.forEach((t,i)=>txt(t,240,57+i*17,i<4?white:mint,1,.5))
+tile(0,'BACK',true,true,2);return
+}
+let lost=mode==='lost'
+txt(lost?'GAME OVER':'PAUSED',240,34,lost?red:white,3,.5)
+txt('NIGHT '+night+'    '+(lost?reason:'HUNT SUSPENDED'),240,69,white,1,.5)
+txt('SCORE '+score+'     KILLS '+mobs.filter(o=>o.dead).length+'/'+total,240,88,mint,1,.5)
+txt('BEST '+best+'    TOP NIGHT '+record,240,105,'#ffc079',1,.5)
+if(lost){tile(0,revived?'REVIVE USED':'REVIVE  +3 AMMO',false,!revived);tile(1,'HUNT AGAIN',true,true,2);tile(2,'MAIN MENU')}
+else{tile(0,'RESUME',true,true,2);tile(1,'MAIN MENU')}
+}
+function hide(){
+if(p.hide){p.hide=false;grace=hideQueue=0;edge=null;noise(.16,.12,.4);if(!mag)loadGun()}
+else enterPit()
+}
+function pointer(e){
+let b=c.getBoundingClientRect()
+mx=(e.clientX-b.left)*480/b.width;my=(e.clientY-b.top)*270/b.height
+}
+function moveStick(e){
+let b=c.getBoundingClientRect(),x=((e.clientX-b.left)*480/b.width-54)/30,y=((e.clientY-b.top)*270/b.height-218)/30
+let d=H(x,y);ax=d<.12?0:x/max(1,d);ay=d<.12?0:y/max(1,d)
+}
+function resize(){clearInput();touch=touch||navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches}
+addEventListener('resize',resize)
+c.oncontextmenu=e=>e.preventDefault()
+c.onpointermove=e=>{
+if(e.pointerId===stick)return moveStick(e)
+if(e.pointerType==='mouse'){pointer(e);auto=false}
+}
+c.onpointerdown=e=>{
+if(e.button!==0||document.hidden)return
+e.preventDefault();audioStart()
+let mobile=e.pointerType!=='mouse'
+if(mobile)touch=true
+let oldX=mx,oldY=my;pointer(e)
+let item=over()
+if(item){item[4]();return}
+if(mode!=='play')return
+if(touch){
+let id=pad.findIndex(([x,y,r])=>H(mx-x,my-y)<=r+2)
+if(H(mx-54,my-218)<=52&&stick===null){
+stick=e.pointerId;c.setPointerCapture(stick);moveStick(e);mx=oldX;my=oldY;return
+}
+if(id>=0){mx=oldX;my=oldY;if(id===0){auto=true;fire(true)}else if(id===1)hide();else loadGun();return}
+}
+auto=false;fire()
+}
+c.onpointerup=c.onpointercancel=c.onlostpointercapture=e=>{if(e.pointerId===stick){stick=null;ax=ay=0}}
+onkeydown=e=>{
+if(e.repeat||document.hidden)return
+audioStart();let k=e.code;keys[k]=true
+if(k==='KeyM')toggleSound()
+if(k==='Enter'){if(mode==='menu')start();else if(mode==='lost')restart();else if(mode==='camp')nextNight();else if(mode==='help')menuBack();else if(mode==='pause')resume()}
 if(k==='KeyH'&&mode==='menu')mode='help'
-if(k==='KeyQ'&&mode!=='play')mode='menu'
-if(k==='Escape')mode=mode==='play'?'pause':mode==='pause'?'play':'menu'
-if(mode==='play'){if(k==='KeyR')loadGun();if(k==='KeyE'){if(p.hide){p.hide=false;grace=0;noise(.16,.12,.4)}else enterPit()}}}
+if(k==='KeyQ'&&mode!=='play'&&mode!=='camp')menuBack()
+if(k==='Escape'){if(mode==='play')pause();else if(mode==='pause')resume();else if(mode==='help'||mode==='lost')menuBack()}
+if(mode==='play'){if(k==='KeyR')loadGun();if(k==='KeyE')hide()}
+}
 onkeyup=e=>keys[e.code]=false
-onblur=()=>{keys={};queued=hideQueue=0;if(mode==='play')mode='pause'}
+onblur=pause
+document.addEventListener('visibilitychange',()=>{last=performance.now();if(document.hidden)pause()})
 let last=performance.now()
 function draw(now){
-let dt=min(.08,(now-last)/1000);last=now;if(mode!=="pause")T+=dt
-if(mode==='lost'||mode==='won'){finish+=dt;effects(dt)}
-if(mode==='pause')queued=hideQueue=0
-if(mode==='play')while(dt>0&&mode==='play'){update(min(dt,.016));dt-=.016}
+let frame=max(0,(now-last)/1000),dt=min(.08,frame);last=now
+if(!document.hidden){
+if(mode!=='pause')T+=dt
+if(mode==='lost'||mode==='camp'){finish+=dt;effects(dt)}
+if(mode==='play')while(dt>0&&mode==='play'){let step=min(dt,.016);update(step);dt-=step}
+}
 if(mode==='menu'||mode==='help')menu();else game()
-if(!['play','menu'].includes(mode)){g.save();if(mode==='lost'||mode==='won')g.globalAlpha=ease((finish-.18)/.26);overlay();g.restore()}
+if(!['play','menu'].includes(mode))overlay()
+
+let buttonHover=over()
+c.style.cursor=buttonHover?'pointer':touch||mode!=='play'?'default':'none'
+if(!buttonHover&&!touch&&mode==='play'){
 for(let s of [-1,1]){box(mx+(s<0?-6:3),my,4,1,white);box(mx,my+(s<0?-6:3),1,4,white)}box(mx,my,1,1,red)
-requestAnimationFrame(draw)}
+}
+requestAnimationFrame(draw)
+}
 requestAnimationFrame(draw)
 </script></html>
-
